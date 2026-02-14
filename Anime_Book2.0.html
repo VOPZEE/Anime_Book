@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Anime Vault</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            accent: '#f472b6',
+            dark: '#0f172a'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0f172a; }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-white min-h-screen relative selection:bg-pink-500 selection:text-white overflow-x-hidden">
+  <!-- Background Glows -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none -z-10">
+    <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-purple-600/20 rounded-full blur-[100px]"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-pink-600/20 rounded-full blur-[100px]"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="p-8 flex justify-between items-center backdrop-blur-sm sticky top-0 z-50 border-b border-white/5">
+    <h1 class="text-4xl font-bold bg-gradient-to-r from-pink-400 to-purple-500 bg-clip-text text-transparent drop-shadow-sm">🌸 Anime Vault</h1>
+    <button onclick="openModal()"
+      class="px-6 py-2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 hover:-translate-y-0.5 font-medium">
+      + Add Anime
+    </button>
+  </header>
+
+  <!-- Main -->
+  <main class="p-6">
+    <!-- Search & Filter -->
+    <div class="flex flex-col md:flex-row gap-4 mb-8 justify-between items-center max-w-7xl mx-auto">
+      <div class="relative w-full md:w-96 group">
+        <span class="absolute left-4 top-3.5 text-slate-500 group-focus-within:text-pink-500 transition-colors">🔍</span>
+        <input type="text" id="searchInput" oninput="render()" placeholder="Search library..." 
+          class="w-full pl-10 pr-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none text-slate-300 transition-all placeholder:text-slate-600">
+      </div>
+      <select id="filterStatus" onchange="render()" 
+        class="w-full md:w-48 p-3 bg-slate-900/50 border border-white/10 rounded-xl focus:border-pink-500 outline-none text-slate-300 cursor-pointer">
+        <option value="All">All Status</option>
+        <option value="Watching">Watching</option>
+        <option value="Completed">Completed</option>
+        <option value="Dropped">Dropped</option>
+        <option value="Planned">Planned</option>
+        <option value="Upcoming">Upcoming</option>
+      </select>
+    </div>
+
+    <div id="animeGrid" class="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"></div>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 transition-all">
+    <div class="bg-slate-900/90 border border-white/10 p-8 rounded-3xl w-96 space-y-5 shadow-2xl shadow-purple-500/10">
+      <h2 id="modalTitle" class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400">Add New Anime</h2>
+
+      <div class="space-y-3">
+        <input id="title" placeholder="Anime title"
+          class="w-full p-3 rounded-xl bg-black/40 border border-white/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none transition-all placeholder:text-slate-600" />
+
+        <input id="animeUrl" placeholder="Watch Link (URL)"
+          class="w-full p-3 rounded-xl bg-black/40 border border-white/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none transition-all placeholder:text-slate-600" />
+
+        <select id="status" onchange="toggleDate()"
+          class="w-full p-3 rounded-xl bg-black/40 border border-white/10 focus:border-pink-500 outline-none text-slate-300">
+          <option>Watching</option>
+          <option>Completed</option>
+          <option>Dropped</option>
+          <option>Planned</option>
+          <option>Upcoming</option>
+        </select>
+
+        <!-- Release date (Upcoming only) -->
+        <input id="releaseDate" type="date"
+          class="hidden w-full p-3 rounded-xl bg-black/40 border border-white/10 focus:border-pink-500 outline-none text-slate-300" />
+
+        <!-- Image upload -->
+        <input id="image" type="file" accept="image/*"
+          class="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-pink-500/10 file:text-pink-400 hover:file:bg-pink-500/20 transition-all" />
+
+        <textarea id="notes" placeholder="Notes / Review" rows="3"
+          class="w-full p-3 rounded-xl bg-black/40 border border-white/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none transition-all placeholder:text-slate-600 resize-none"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
+        <button id="saveBtn" onclick="saveAnime()" class="px-6 py-2 bg-gradient-to-r from-pink-500 to-purple-600 rounded-xl font-medium shadow-lg shadow-pink-500/20 hover:shadow-pink-500/40 hover:-translate-y-0.5 transition-all">Save Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script -->
+  <script>
+    let animeList = JSON.parse(localStorage.getItem("animeList")) || [];
+    let editIndex = -1;
+
+    function toggleDate() {
+      const status = document.getElementById("status").value;
+      document.getElementById("releaseDate").classList.toggle(
+        "hidden", status !== "Upcoming"
+      );
+    }
+
+    function countdown(date) {
+      const diff = new Date(date) - new Date();
+      if (diff <= 0) return "Aired 🎉";
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      return `${days} days left`;
+    }
+
+    function render() {
+      const grid = document.getElementById("animeGrid");
+      grid.innerHTML = "";
+      
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      const filterStatus = document.getElementById('filterStatus').value;
+
+      animeList.forEach((anime, index) => {
+        if (!anime.title.toLowerCase().includes(searchTerm)) return;
+        if (filterStatus !== "All" && anime.status !== filterStatus) return;
+
+        grid.innerHTML += `
+          <div class="group relative bg-slate-900/40 backdrop-blur-md border border-white/5 rounded-3xl overflow-hidden hover:border-pink-500/30 transition-all duration-500 hover:shadow-[0_0_40px_-10px_rgba(236,72,153,0.3)] hover:-translate-y-2">
+            
+            <div class="relative h-64 overflow-hidden">
+                ${anime.image 
+                  ? `<img src="${anime.image}" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110">` 
+                  : `<div class="h-full w-full bg-slate-800/50 flex items-center justify-center text-4xl">🌸</div>`
+                }
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
+                
+                <div class="absolute top-3 right-3">
+                    <span class="text-xs font-bold px-3 py-1 rounded-full backdrop-blur-md border border-white/10 shadow-lg
+                    ${anime.status === 'Watching' ? 'bg-green-500/20 text-green-400 border-green-500/20' : 
+                      anime.status === 'Completed' ? 'bg-blue-500/20 text-blue-400 border-blue-500/20' : 
+                      anime.status === 'Upcoming' ? 'bg-pink-500/20 text-pink-400 border-pink-500/20' : 
+                      'bg-white/10 text-slate-300'}">
+                    ${anime.status}
+                    </span>
+                </div>
+            </div>
+
+            <div class="p-5 relative">
+              <h3 class="text-xl font-bold text-white mb-1 truncate group-hover:text-pink-400 transition-colors">${anime.title}</h3>
+
+              ${anime.status === "Upcoming" && anime.releaseDate ? `
+                <p class="text-xs font-medium text-pink-400 mb-3 flex items-center gap-1">
+                  ⏳ ${countdown(anime.releaseDate)}
+                </p>
+              ` : `<div class="h-2"></div>`}
+
+              <p class="text-sm text-slate-400 line-clamp-2 min-h-[2.5rem] mb-4 font-light">${anime.notes || "No notes..."}</p>
+
+              <div class="flex flex-col gap-2">
+                ${anime.animeUrl ? `
+                  <a href="${anime.animeUrl}" target="_blank" class="text-center w-full py-2 rounded-xl bg-pink-500/10 hover:bg-pink-500/20 text-pink-400 text-xs font-medium transition-all border border-pink-500/20">
+                    📺 Watch Now
+                  </a>
+                ` : ''}
+                <div class="flex gap-2">
+                  <button onclick="openModal(${index})"
+                    class="flex-1 py-2 rounded-xl bg-white/5 hover:bg-white/10 hover:text-white text-slate-400 text-xs font-medium transition-all border border-transparent hover:border-white/20">
+                    Edit
+                  </button>
+                  <button onclick="deleteAnime(${index})"
+                    class="flex-1 py-2 rounded-xl bg-white/5 hover:bg-red-500/10 hover:text-red-400 text-slate-500 text-xs font-medium transition-all border border-transparent hover:border-red-500/20">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openModal(index = -1) {
+      editIndex = index;
+      const modalTitle = document.getElementById("modalTitle");
+      const saveBtn = document.getElementById("saveBtn");
+
+      if (index >= 0) {
+        const anime = animeList[index];
+        document.getElementById("title").value = anime.title;
+        document.getElementById("animeUrl").value = anime.animeUrl || "";
+        document.getElementById("status").value = anime.status;
+        document.getElementById("notes").value = anime.notes || "";
+        document.getElementById("releaseDate").value = anime.releaseDate || "";
+        modalTitle.innerText = "Edit Anime";
+        saveBtn.innerText = "Update Entry";
+      } else {
+        document.getElementById("title").value = "";
+        document.getElementById("animeUrl").value = "";
+        document.getElementById("status").value = "Watching";
+        document.getElementById("notes").value = "";
+        document.getElementById("releaseDate").value = "";
+        document.getElementById("image").value = "";
+        modalTitle.innerText = "Add New Anime";
+        saveBtn.innerText = "Save Entry";
+      }
+      toggleDate();
+      document.getElementById("modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.add("hidden");
+    }
+
+    function saveAnime() {
+      const title = document.getElementById("title").value;
+      const status = document.getElementById("status").value;
+      const notes = document.getElementById("notes").value;
+      const releaseDate = document.getElementById("releaseDate").value;
+      const animeUrl = document.getElementById("animeUrl").value;
+      const imageInput = document.getElementById("image");
+
+      if (!title) return;
+
+      const saveToStorage = (imageData) => {
+        const animeData = {
+          title,
+          status,
+          notes,
+          releaseDate,
+          animeUrl,
+          image: imageData
+        };
+
+        if (editIndex >= 0) {
+          animeList[editIndex] = animeData;
+        } else {
+          animeList.push(animeData);
+        }
+
+        localStorage.setItem("animeList", JSON.stringify(animeList));
+        closeModal();
+        render();
+      };
+
+      if (imageInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => saveToStorage(reader.result);
+        reader.readAsDataURL(imageInput.files[0]);
+      } else {
+        const oldImage = editIndex >= 0 ? animeList[editIndex].image : null;
+        saveToStorage(oldImage);
+      }
+    }
+
+    function deleteAnime(index) {
+      animeList.splice(index, 1);
+      localStorage.setItem("animeList", JSON.stringify(animeList));
+      render();
+    }
+
+    render();
+  </script>
+
+</body>
+</html>
